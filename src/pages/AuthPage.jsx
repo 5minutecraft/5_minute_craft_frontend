@@ -1,23 +1,33 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
-import { useNavigate } from 'react-router-dom';
-
-import { 
-  Activity, 
-  HelpCircle, 
-  Mail, 
-  Eye, 
-  EyeOff, 
-  ArrowRight, 
-  ShieldCheck, 
-  MapPin 
+import {
+  Activity,
+  HelpCircle,
+  Mail,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ShieldCheck,
+  MapPin,
+  Loader2
 } from 'lucide-react';
-
 
 export default function AuthPage() {
     const navigate = useNavigate();
-    const [authMode, setAuthMode] = useState('login'); // 'login' or 'register'
+    const { login, register, isAuthenticated } = useAuth();
+    const [authMode, setAuthMode] = useState('login');
     const [showPassword, setShowPassword] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+
+    // Redirect if already authenticated
+    useEffect(() => {
+        if (isAuthenticated()) {
+            navigate('/dashboard');
+        }
+    }, [isAuthenticated, navigate]);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -35,11 +45,28 @@ export default function AuthPage() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+    setError('');
   };
 
-const handleSubmit = (e) => {
+const handleSubmit = async (e) => {
     e.preventDefault();
-    navigate('/booking');
+    setLoading(true);
+    setError('');
+
+    try {
+        if (authMode === 'login') {
+            await login(formData.email, formData.password);
+            navigate('/dashboard');
+        } else {
+            await register(formData);
+            await login(formData.email, formData.password);
+            navigate('/dashboard');
+        }
+    } catch (err) {
+        setError(err.message || 'An error occurred. Please try again.');
+    } finally {
+        setLoading(false);
+    }
   };
 
   return (
