@@ -1,78 +1,41 @@
-// API Configuration
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-// Helper to handle API responses
-const handleResponse = async (response) => {
+// One place for every call to the backend: adds the token and turns errors into readable messages.
+async function request(path, { method = 'GET', body, token } = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    body: body && JSON.stringify(body),
+  });
+
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || `API Error: ${response.statusText}`);
+    const data = await response.json().catch(() => ({}));
+    // FastAPI validation errors (422) send a list; show the first message.
+    const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
+    const error = new Error(detail || `Eroare server (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
-  return await response.json();
-};
+  return response.status === 204 ? null : response.json();
+}
 
-// Auth API calls
 export const authApi = {
-  // Register user
-  register: async (userData) => {
-    const response = await fetch(`${API_BASE_URL}/auth/register`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(userData),
-    });
-    return handleResponse(response);
-  },
-
-  // Login user
-  login: async (credentials) => {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(credentials),
-    });
-    return handleResponse(response);
-  },
-
-  // Get current user profile
-  getProfile: async (token) => {
-    const response = await fetch(`${API_BASE_URL}/auth/profile`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    return handleResponse(response);
-  },
+  register: (user) => request('/auth/register', { method: 'POST', body: user }),
+  login: (credentials) => request('/auth/login', { method: 'POST', body: credentials }),
+  getProfile: (token) => request('/auth/profile', { token }),
 };
 
-// Reservation API calls
-export const reservationApi = {
-  // Create new reservation
-  create: async (reservationData, token) => {
-    const response = await fetch(`${API_BASE_URL}/reservations`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(reservationData),
-    });
-    return handleResponse(response);
-  },
+export const facilityApi = {
+  list: () => request('/facilities'),
+};
 
-  // Get user reservations
-  getMyReservations: async (token) => {
-    const response = await fetch(`${API_BASE_URL}/reservations`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    return handleResponse(response);
-  },
+export const reservationApi = {
+  list: (token) => request('/reservations', { token }),
+  create: (reservation, token) => request('/reservations', { method: 'POST', body: reservation, token }),
+  update: (id, reservation, token) => request(`/reservations/${id}`, { method: 'PUT', body: reservation, token }),
+  setStatus: (id, status, token) => request(`/reservations/${id}/status`, { method: 'PUT', body: { status }, token }),
+  remove: (id, token) => request(`/reservations/${id}`, { method: 'DELETE', token }),
 };

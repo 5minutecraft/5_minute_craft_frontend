@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { useAuth } from '../context/AuthContext';
+import { reservationApi } from '../services/api';
 import { 
   CheckCircle2, 
   Clock, 
@@ -13,85 +16,77 @@ import {
   Calendar,
   Building2,
   UserCheck,
-  MoreVertical,
+  Pencil,
+  Trash2,
   Check,
   X
 } from 'lucide-react';
 
-const INITIAL_RESERVATIONS = [
-  {
-    id: 'REZ-2026-089',
-    user: 'Mihai Popescu',
-    email: 'm.popescu@stud.univ.ro',
-    facility: 'Teren sintetic exterior',
-    category: 'Fotbal',
-    date: '08 Nov 2026',
-    time: '18:00 - 19:30',
-    participants: 12,
-    status: 'confirmat' // confirmat | asteptare | anulat
-  },
-  {
-    id: 'REZ-2026-090',
-    user: 'Elena Dumitrescu',
-    email: 'e.dumitrescu@stud.univ.ro',
-    facility: 'Sală Polivalentă Campus',
-    category: 'Volei',
-    date: '08 Nov 2026',
-    time: '20:00 - 21:30',
-    participants: 10,
-    status: 'asteptare'
-  },
-  {
-    id: 'REZ-2026-091',
-    user: 'Alexandru Radu',
-    email: 'a.radu@stud.univ.ro',
-    facility: 'Bazin Didactic & Olimpic',
-    category: 'Înot',
-    date: '09 Nov 2026',
-    time: '14:00 - 15:30',
-    participants: 4,
-    status: 'confirmat'
-  },
-  {
-    id: 'REZ-2026-092',
-    user: 'Andreea Ionescu',
-    email: 'a.ionescu@stud.univ.ro',
-    facility: 'Teren sintetic exterior',
-    category: 'Tenis',
-    date: '09 Nov 2026',
-    time: '16:00 - 17:30',
-    participants: 2,
-    status: 'anulat'
-  },
-  {
-    id: 'REZ-2026-093',
-    user: 'Cristian Stan',
-    email: 'c.stan@stud.univ.ro',
-    facility: 'Sală Polivalentă Campus',
-    category: 'Baschet',
-    date: '10 Nov 2026',
-    time: '12:00 - 13:30',
-    participants: 14,
-    status: 'asteptare'
-  }
-];
+// Backend status -> the three groups this page shows.
+const STATUS_GROUP = {
+  PendingApproval: 'asteptare',
+  Approved: 'confirmat',
+  Confirmed: 'confirmat',
+  Completed: 'confirmat',
+  Rejected: 'anulat',
+  Canceled: 'anulat',
+};
+
+const toRow = (r) => ({
+  id: `REZ-${r.ReservationID.slice(0, 8).toUpperCase()}`,
+  user: `${r.user_first_name} ${r.user_last_name}`,
+  email: r.user_email,
+  facility: r.facility_name,
+  category: r.facility_category,
+  date: new Date(`${r.ReservationDate}T00:00`).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' }),
+  time: `${r.TimeSlotStart.slice(0, 5)} - ${r.TimeSlotEnd.slice(0, 5)}`,
+  status: STATUS_GROUP[r.Status] ?? 'asteptare',
+  raw: r,
+});
 
 export default function DashboardPage() {
-  const [reservations, setReservations] = useState(INITIAL_RESERVATIONS);
+  const { token, isAdmin } = useAuth();
+  const navigate = useNavigate();
+  const [reservations, setReservations] = useState([]);
   const [activeTab, setActiveTab] = useState('toate');
   const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // Action handlers
-  const handleApprove = (id) => {
-    setReservations(prev => 
-      prev.map(item => item.id === id ? { ...item, status: 'confirmat' } : item)
-    );
+  useEffect(() => {
+    reservationApi.list(token)
+      .then((list) => setReservations(list.map(toRow)))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [token]);
+
+  // Runs an API call and shows its error, so every button reports failures the same way.
+  const run = async (action) => {
+    setError('');
+    try {
+      await action();
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
-  const handleReject = (id) => {
-    setReservations(prev => 
-      prev.map(item => item.id === id ? { ...item, status: 'anulat' } : item)
-    );
+  const replaceRow = (updated) =>
+    setReservations((prev) => prev.map((row) => (row.raw.ReservationID === updated.ReservationID ? toRow(updated) : row)));
+
+  const handleApprove = (row) => run(async () =>
+    replaceRow(await reservationApi.setStatus(row.raw.ReservationID, 'Approved', token)));
+
+  const handleReject = (row) => run(async () =>
+    replaceRow(await reservationApi.setStatus(row.raw.ReservationID, 'Rejected', token)));
+
+  const handleEdit = (row) => navigate('/booking', { state: { reservation: row.raw } });
+
+  const handleDelete = (row) => {
+    if (!window.confirm(`Ștergi rezervarea ${row.id}?`)) return;
+    run(async () => {
+      await reservationApi.remove(row.raw.ReservationID, token);
+      setReservations((prev) => prev.filter((r) => r !== row));
+    });
   };
 
   // Metrics calculation
@@ -146,10 +141,16 @@ export default function DashboardPage() {
             </button>
             <div className="text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-50 text-[#164E43] border border-emerald-100 flex items-center gap-1.5">
               <UserCheck className="w-3.5 h-3.5" />
-              Admin Conectat
+              {isAdmin ? 'Admin Conectat' : 'Rezervările mele'}
             </div>
           </div>
         </div>
+
+        {error && (
+          <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+            {error}
+          </div>
+        )}
 
         {/* ================= STATS CARDS (04, 02, 03, 01) ================= */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -285,7 +286,7 @@ export default function DashboardPage() {
                 {filteredReservations.length === 0 ? (
                   <tr>
                     <td colSpan="6" className="text-center py-12 text-slate-400">
-                      Nu a fost găsită nicio rezervare conform filtrelor selectate.
+                      {loading ? 'Se încarcă rezervările...' : 'Nu a fost găsită nicio rezervare conform filtrelor selectate.'}
                     </td>
                   </tr>
                 ) : (
@@ -297,7 +298,7 @@ export default function DashboardPage() {
 
                       <td className="py-3.5 px-5">
                         <span className="font-semibold text-slate-900 block">{row.facility}</span>
-                        <span className="text-[11px] text-slate-400">{row.category} • {row.participants} persoane</span>
+                        <span className="text-[11px] text-slate-400">{row.category}</span>
                       </td>
 
                       <td className="py-3.5 px-5">
@@ -335,26 +336,46 @@ export default function DashboardPage() {
                       </td>
 
                       <td className="py-3.5 px-5 text-right">
-                        {row.status === 'asteptare' ? (
-                          <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {isAdmin && row.status === 'asteptare' && (
+                            <>
+                              <button
+                                onClick={() => handleApprove(row)}
+                                title="Aprobă rezervarea"
+                                aria-label="Aprobă rezervarea"
+                                className="p-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white rounded-lg transition-colors cursor-pointer border border-emerald-200"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => handleReject(row)}
+                                title="Respinge rezervarea"
+                                aria-label="Respinge rezervarea"
+                                className="p-1.5 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white rounded-lg transition-colors cursor-pointer border border-rose-200"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
+                          {row.status !== 'anulat' && (
                             <button
-                              onClick={() => handleApprove(row.id)}
-                              title="Aprobă rezervarea"
-                              className="p-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white rounded-lg transition-colors cursor-pointer border border-emerald-200"
+                              onClick={() => handleEdit(row)}
+                              title="Modifică rezervarea"
+                              aria-label="Modifică rezervarea"
+                              className="p-1.5 bg-slate-50 text-slate-700 hover:bg-slate-700 hover:text-white rounded-lg transition-colors cursor-pointer border border-slate-200"
                             >
-                              <Check className="w-3.5 h-3.5" />
+                              <Pencil className="w-3.5 h-3.5" />
                             </button>
-                            <button
-                              onClick={() => handleReject(row.id)}
-                              title="Respinge rezervarea"
-                              className="p-1.5 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white rounded-lg transition-colors cursor-pointer border border-rose-200"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-400 font-medium">Finalizat</span>
-                        )}
+                          )}
+                          <button
+                            onClick={() => handleDelete(row)}
+                            title="Șterge rezervarea"
+                            aria-label="Șterge rezervarea"
+                            className="p-1.5 bg-slate-50 text-rose-700 hover:bg-rose-600 hover:text-white rounded-lg transition-colors cursor-pointer border border-slate-200"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))

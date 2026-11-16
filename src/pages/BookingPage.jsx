@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { useAuth } from '../context/AuthContext';
+import { facilityApi, reservationApi } from '../services/api';
 import { 
   Calendar as CalendarIcon, 
   Clock, 
@@ -15,11 +18,10 @@ import {
   ArrowRight
 } from 'lucide-react';
 
-const FACILITIES = [
+// Display-only details per facility; the real list (ids, names) comes from GET /facilities.
+const FACILITY_VISUALS = [
   {
-    id: 'f1',
     name: 'Teren sintetic exterior',
-    category: 'Fotbal & Tenis',
     location: 'Baza Sportivă Nord • Corp B',
     capacity: '10 - 14 jucători',
     pricePerHour: 45,
@@ -27,9 +29,7 @@ const FACILITIES = [
     image: 'https://images.unsplash.com/photo-1529900245584-88280704c37a?q=80&w=800&auto=format&fit=crop'
   },
   {
-    id: 'f2',
     name: 'Sală Polivalentă Campus',
-    category: 'Baschet & Volei',
     location: 'Complex Sportiv Principal',
     capacity: '10 - 20 jucători',
     pricePerHour: 60,
@@ -37,9 +37,7 @@ const FACILITIES = [
     image: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?q=80&w=800&auto=format&fit=crop'
   },
   {
-    id: 'f3',
     name: 'Bazin Didactic & Olimpic',
-    category: 'Natație & Înot liber',
     location: 'Centrul Nautic Universitar',
     capacity: 'Culoar individual / Echipă',
     pricePerHour: 35,
@@ -48,28 +46,85 @@ const FACILITIES = [
   }
 ];
 
+// Taken slots are rejected by the backend (409) and the message is shown under the form.
 const TIME_SLOTS = [
-  { time: '08:00 - 09:30', available: true },
-  { time: '10:00 - 11:30', available: false },
-  { time: '12:00 - 13:30', available: true },
-  { time: '14:00 - 15:30', available: true },
-  { time: '16:00 - 17:30', available: true },
-  { time: '18:00 - 19:30', available: false },
-  { time: '20:00 - 21:30', available: true },
-];
+  '08:00 - 09:30', '10:00 - 11:30', '12:00 - 13:30', '14:00 - 15:30',
+  '16:00 - 17:30', '18:00 - 19:30', '20:00 - 21:30',
+].map((time) => ({ time, available: true }));
+
+const DAY_NAMES = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
+const MONTHS = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// Local YYYY-MM-DD (toISOString would shift to UTC and can return yesterday).
+const toISODate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const NEXT_DAYS = [0, 1, 2, 3].map((offset) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  const label = offset === 0 ? 'Azi' : offset === 1 ? 'Mâine' : DAY_NAMES[d.getDay()];
+  return { label, date: toISODate(d), day: `${d.getDate()} ${MONTHS[d.getMonth()]}` };
+});
+
+const NO_FACILITY = { id: null, name: '', location: '', pricePerHour: 0 };
 
 export default function BookingPage() {
-  const [selectedFacility, setSelectedFacility] = useState(FACILITIES[0]);
-  const [selectedDate, setSelectedDate] = useState('2026-11-12');
-  const [selectedSlot, setSelectedSlot] = useState('14:00 - 15:30');
+  const { token } = useAuth();
+  const navigate = useNavigate();
+  // Set when the user clicks "Modifică" in the dashboard: the form then updates instead of creating.
+  const editing = useLocation().state?.reservation;
+
+  const [facilities, setFacilities] = useState([]);
+  const [selectedId, setSelectedId] = useState(editing?.FacilityID ?? null);
+  const [selectedDate, setSelectedDate] = useState(editing?.ReservationDate ?? NEXT_DAYS[0].date);
+  const [selectedSlot, setSelectedSlot] = useState(
+    editing ? `${editing.TimeSlotStart.slice(0, 5)} - ${editing.TimeSlotEnd.slice(0, 5)}` : '14:00 - 15:30'
+  );
   const [teamName, setTeamName] = useState('');
   const [participantsCount, setParticipantsCount] = useState(10);
   const [isBooked, setIsBooked] = useState(false);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const handleBookingConfirm = (e) => {
+  useEffect(() => {
+    facilityApi.list()
+      .then((list) => setFacilities(list.map((f) => ({
+        ...(FACILITY_VISUALS.find((v) => v.name === f.Name) ?? FACILITY_VISUALS[0]),
+        id: f.FacilityID,
+        name: f.Name,
+        category: f.category,
+      }))))
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const selectedFacility = facilities.find((f) => f.id === selectedId) ?? facilities[0] ?? NO_FACILITY;
+  const dates = editing && !NEXT_DAYS.some((d) => d.date === editing.ReservationDate)
+    ? [{ label: 'Data actuală', date: editing.ReservationDate, day: editing.ReservationDate }, ...NEXT_DAYS.slice(0, 3)]
+    : NEXT_DAYS;
+
+  const handleBookingConfirm = async (e) => {
     e.preventDefault();
-    setIsBooked(true);
-    setTimeout(() => setIsBooked(false), 4500);
+    setError('');
+    setSaving(true);
+    const [start, end] = selectedSlot.split(' - ');
+    const payload = {
+      facility_id: selectedFacility.id,
+      reservation_date: selectedDate,
+      time_slot_start: start,
+      time_slot_end: end,
+    };
+    try {
+      if (editing) {
+        await reservationApi.update(editing.ReservationID, payload, token);
+        navigate('/dashboard');
+        return;
+      }
+      await reservationApi.create(payload, token);
+      setIsBooked(true);
+      setTimeout(() => setIsBooked(false), 4500);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -136,17 +191,17 @@ export default function BookingPage() {
             </div>
             <div className="inline-flex items-center gap-2 text-xs text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-lg">
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#164E43]" />
-              Toate facilitățile disponibile ({FACILITIES.length})
+              Toate facilitățile disponibile ({facilities.length})
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {FACILITIES.map((facility) => {
+            {facilities.map((facility) => {
               const isSelected = selectedFacility.id === facility.id;
               return (
                 <div
                   key={facility.id}
-                  onClick={() => setSelectedFacility(facility)}
+                  onClick={() => setSelectedId(facility.id)}
                   className={`group cursor-pointer rounded-2xl overflow-hidden border-2 bg-white transition-all duration-200 hover:shadow-lg ${
                     isSelected ? 'border-[#164E43] ring-2 ring-[#164E43]/20 shadow-md' : 'border-slate-200 hover:border-slate-300'
                   }`}
@@ -222,12 +277,7 @@ export default function BookingPage() {
                   Data rezervării
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {[
-                    { label: 'Azi', date: '2026-11-07', day: 'Sâmbătă' },
-                    { label: 'Mâine', date: '2026-11-08', day: 'Duminică' },
-                    { label: 'Luni', date: '2026-11-09', day: '9 Nov' },
-                    { label: 'Marți', date: '2026-11-10', day: '10 Nov' }
-                  ].map((d) => (
+                  {dates.map((d) => (
                     <button
                       key={d.date}
                       type="button"
@@ -349,15 +399,22 @@ export default function BookingPage() {
                 {isBooked && (
                   <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Rezervarea a fost transmisă cu succes! Vei primi confirmarea pe e-mail.</span>
+                    <span>Rezervarea a fost salvată! O găsești în Panoul de control, în așteptarea aprobării.</span>
+                  </div>
+                )}
+
+                {error && (
+                  <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+                    {error}
                   </div>
                 )}
 
                 <button
                   type="submit"
-                  className="w-full bg-[#164E43] hover:bg-[#123e35] text-white py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all cursor-pointer"
+                  disabled={saving || !selectedFacility.id}
+                  className="w-full bg-[#164E43] hover:bg-[#123e35] disabled:opacity-60 text-white py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all cursor-pointer"
                 >
-                  <span>Confirmă Rezervarea</span>
+                  <span>{saving ? 'Se salvează...' : editing ? 'Salvează modificările' : 'Confirmă Rezervarea'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </form>

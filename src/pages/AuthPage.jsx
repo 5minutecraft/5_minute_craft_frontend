@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 import {
@@ -21,6 +21,7 @@ export default function AuthPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
 
     // Redirect if already authenticated
     useEffect(() => {
@@ -52,18 +53,22 @@ const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setNotice('');
 
     try {
-        if (authMode === 'login') {
-            await login(formData.email, formData.password);
-            navigate('/dashboard');
-        } else {
+        if (authMode === 'register') {
             await register(formData);
-            await login(formData.email, formData.password);
-            navigate('/dashboard');
         }
+        await login(formData.email, formData.password);
+        navigate('/dashboard');
     } catch (err) {
-        setError(err.message || 'An error occurred. Please try again.');
+        // 403 right after register = the backend sends a confirmation email first.
+        if (authMode === 'register' && err.status === 403) {
+            setNotice('Cont creat! Verifică emailul pentru linkul de activare, apoi intră în cont.');
+            setAuthMode('login');
+        } else {
+            setError(err.message || 'A apărut o eroare. Încearcă din nou.');
+        }
     } finally {
         setLoading(false);
     }
@@ -190,6 +195,17 @@ const handleSubmit = async (e) => {
                 Înregistrare
               </button>
             </div>
+
+            {error && (
+              <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs">
+                {error}
+              </div>
+            )}
+            {notice && (
+              <div role="status" className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs">
+                {notice}
+              </div>
+            )}
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -325,10 +341,11 @@ const handleSubmit = async (e) => {
               {/* Submit Button */}
               <button
                 type="submit"
-                className="w-full bg-[#164E43] hover:bg-[#123e35] text-white py-2.5 px-4 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg cursor-pointer"
+                disabled={loading}
+                className="w-full bg-[#164E43] hover:bg-[#123e35] disabled:opacity-60 text-white py-2.5 px-4 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg cursor-pointer"
               >
-                <span>{authMode === 'login' ? 'Intră în cont' : 'Creează contul'}</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>{loading ? 'Se procesează...' : authMode === 'login' ? 'Intră în cont' : 'Creează contul'}</span>
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
               </button>
             </form>
 
