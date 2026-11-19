@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function Footer() {
   return (
     <footer className="w-full bg-[#164E43] text-emerald-100 text-xs py-5 px-6 mt-16">

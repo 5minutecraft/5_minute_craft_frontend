@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -11,24 +11,24 @@ import {
   ArrowRight,
   ShieldCheck,
   MapPin,
-  Loader2
+  Loader2,
 } from 'lucide-react';
 
 export default function AuthPage() {
-    const navigate = useNavigate();
-    const { login, register, isAuthenticated } = useAuth();
-    const [authMode, setAuthMode] = useState('login');
-    const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-    const [notice, setNotice] = useState('');
+  const navigate = useNavigate();
+  const { login, register, isAuthenticated } = useAuth();
+  const [authMode, setAuthMode] = useState('login');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-    // Redirect if already authenticated
-    useEffect(() => {
-        if (isAuthenticated()) {
-            navigate('/dashboard');
-        }
-    }, [isAuthenticated, navigate]);
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated()) {
+      navigate('/dashboard');
+    }
+  }, [isAuthenticated, navigate]);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -42,35 +42,35 @@ export default function AuthPage() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: type === 'checkbox' ? checked : value,
     }));
     setError('');
   };
 
-const handleSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
     setNotice('');
 
     try {
-        if (authMode === 'register') {
-            await register(formData);
-        }
-        await login(formData.email, formData.password);
-        navigate('/dashboard');
+      if (authMode === 'register') {
+        await register(formData);
+      }
+      await login(formData.email, formData.password);
+      navigate('/dashboard');
     } catch (err) {
-        // 403 right after register = the backend sends a confirmation email first.
-        if (authMode === 'register' && err.status === 403) {
-            setNotice('Cont creat! Verifică emailul pentru linkul de activare, apoi intră în cont.');
-            setAuthMode('login');
-        } else {
-            setError(err.message || 'A apărut o eroare. Încearcă din nou.');
-        }
+      // 403 right after register = the backend sends a confirmation email first.
+      if (authMode === 'register' && err.status === 403) {
+        setNotice('Cont creat! Verifică emailul pentru linkul de activare, apoi intră în cont.');
+        setAuthMode('login');
+      } else {
+        setError(err.message || 'A apărut o eroare. Încearcă din nou.');
+      }
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
   };
 
@@ -108,53 +108,53 @@ const handleSubmit = async (e) => {
 
       {/* 2. Main Content Grid */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        
+
         {/* Left Column: Visual Showcase Card */}
-<div className="lg:col-span-6 relative h-[620px] rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-8 text-white bg-[#0e2c26]">
-  {/* Background Image */}
-  <img 
-    src="https://images.unsplash.com/photo-1546519638-68e109498ffc?q=80&w=1200&auto=format&fit=crop" 
-    alt="Campus Basketball" 
-    className="absolute inset-0 w-full h-full object-cover z-0"
-  />
+        <div className="lg:col-span-6 relative h-[620px] rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-8 text-white bg-[#0e2c26]">
+          {/* Background Image */}
+          <img
+            src="https://images.unsplash.com/photo-1546519638-68e109498ffc?q=80&w=1200&auto=format&fit=crop"
+            alt="Campus Basketball"
+            className="absolute inset-0 w-full h-full object-cover z-0"
+          />
 
-  {/* Gradient Overlay */}
-  <div className="absolute inset-0 bg-gradient-to-t from-[#0a231e] via-[#0e2c26]/60 to-transparent z-0" />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a231e] via-[#0e2c26]/60 to-transparent z-0" />
 
-  {/* Badge Top Left */}
-  <div className="relative z-10 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 backdrop-blur-md text-xs font-medium text-slate-800 shadow-sm self-start">
-    <MapPin className="w-3.5 h-3.5 text-[#164E43]" />
-    Ne vedem în campus.
-  </div>
+          {/* Badge Top Left */}
+          <div className="relative z-10 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 backdrop-blur-md text-xs font-medium text-slate-800 shadow-sm self-start">
+            <MapPin className="w-3.5 h-3.5 text-[#164E43]" />
+            Ne vedem în campus.
+          </div>
 
-  {/* Hero Content Bottom */}
-  <div className="relative z-10 space-y-4">
-    <span className="text-[11px] tracking-widest uppercase font-semibold text-emerald-300">
-      Campusul tău, ritmul tău.
-    </span>
-    <h2 className="text-4xl sm:text-5xl font-serif font-normal leading-tight tracking-tight">
-      Mai mult sport.<br />
-      Mai aproape<br />
-      de tine.
-    </h2>
-    <p className="text-slate-200 text-sm max-w-sm font-light leading-relaxed">
-      Timp pentru tine. Spațiu pentru echipa ta. Fă loc mișcării în viața de campus.
-    </p>
-    
-    <div className="pt-4 border-t border-white/20 flex items-center gap-3 text-xs text-slate-300">
-      <span>Tenis</span>
-      <span>•</span>
-      <span>Baschet & volei</span>
-      <span>•</span>
-      <span>Înot</span>
-    </div>
-  </div>
-</div>
+          {/* Hero Content Bottom */}
+          <div className="relative z-10 space-y-4">
+            <span className="text-[11px] tracking-widest uppercase font-semibold text-emerald-300">
+              Campusul tău, ritmul tău.
+            </span>
+            <h2 className="text-4xl sm:text-5xl font-serif font-normal leading-tight tracking-tight">
+              Mai mult sport.<br />
+              Mai aproape<br />
+              de tine.
+            </h2>
+            <p className="text-slate-200 text-sm max-w-sm font-light leading-relaxed">
+              Timp pentru tine. Spațiu pentru echipa ta. Fă loc mișcării în viața de campus.
+            </p>
+
+            <div className="pt-4 border-t border-white/20 flex items-center gap-3 text-xs text-slate-300">
+              <span>Tenis</span>
+              <span>•</span>
+              <span>Baschet & volei</span>
+              <span>•</span>
+              <span>Înot</span>
+            </div>
+          </div>
+        </div>
 
         {/* Right Column: Authentication Box */}
         <div className="lg:col-span-6 flex justify-center">
           <div className="w-full max-w-md">
-            
+
             {/* Header Titles */}
             <div className="mb-6">
               <span className="text-xs uppercase tracking-wider font-semibold text-slate-400">
@@ -164,7 +164,7 @@ const handleSubmit = async (e) => {
                 {authMode === 'login' ? 'Bine ai revenit!' : 'Mișcarea începe cu tine.'}
               </h2>
               <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                {authMode === 'login' 
+                {authMode === 'login'
                   ? 'Intră în cont și continuă de unde ai rămas. Terenul, echipa și rezervările tale te așteaptă.'
                   : 'Creează-ți contul cu adresa de e-mail universitară și fă primul pas spre următoarea rezervare.'}
               </p>
@@ -176,8 +176,8 @@ const handleSubmit = async (e) => {
                 type="button"
                 onClick={() => setAuthMode('login')}
                 className={`flex-1 py-2 text-xs font-medium rounded-lg transition-all ${
-                  authMode === 'login' 
-                    ? 'bg-white text-slate-900 shadow-sm' 
+                  authMode === 'login'
+                    ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -187,8 +187,8 @@ const handleSubmit = async (e) => {
                 type="button"
                 onClick={() => setAuthMode('register')}
                 className={`flex-1 py-2 text-xs font-medium rounded-lg transition-all ${
-                  authMode === 'register' 
-                    ? 'bg-white text-slate-900 shadow-sm' 
+                  authMode === 'register'
+                    ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -209,7 +209,7 @@ const handleSubmit = async (e) => {
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
-              
+
               {/* Extra fields for Registration */}
               {authMode === 'register' && (
                 <div className="grid grid-cols-2 gap-3">
@@ -302,12 +302,12 @@ const handleSubmit = async (e) => {
               {authMode === 'login' ? (
                 <div className="flex items-center justify-between text-xs pt-1">
                   <label className="flex items-center gap-2 cursor-pointer text-slate-600">
-                    <input 
-                      type="checkbox" 
+                    <input
+                      type="checkbox"
                       name="rememberMe"
                       checked={formData.rememberMe}
                       onChange={handleChange}
-                      className="rounded border-slate-300 text-[#164E43] focus:ring-[#164E43]" 
+                      className="rounded border-slate-300 text-[#164E43] focus:ring-[#164E43]"
                     />
                     <span>Ține-mă minte</span>
                   </label>
@@ -318,13 +318,13 @@ const handleSubmit = async (e) => {
               ) : (
                 <div className="text-[11px] text-slate-500 leading-snug pt-1">
                   <label className="flex items-start gap-2 cursor-pointer">
-                    <input 
-                      type="checkbox" 
+                    <input
+                      type="checkbox"
                       name="termsAccepted"
                       checked={formData.termsAccepted}
                       onChange={handleChange}
                       required
-                      className="mt-0.5 rounded border-slate-300 text-[#164E43] focus:ring-[#164E43]" 
+                      className="mt-0.5 rounded border-slate-300 text-[#164E43] focus:ring-[#164E43]"
                     />
                     <span>
                       Sunt de acord cu{' '}
@@ -382,7 +382,7 @@ const handleSubmit = async (e) => {
                   {authMode === 'login' ? 'Un cont pentru viața de campus' : 'Pentru studenți, cadre didactice și personal universitar.'}
                 </span>
                 <p className="text-slate-500 mt-0.5">
-                  {authMode === 'login' 
+                  {authMode === 'login'
                     ? 'Rezervă facilități, urmărește cererile și gestionează-ți programul sportiv, într-un singur loc.'
                     : 'Acest formular creează doar conturi de utilizator.'}
                 </p>

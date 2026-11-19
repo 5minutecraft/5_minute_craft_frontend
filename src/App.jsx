@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AuthPage from './pages/AuthPage';
 import BookingPage from './pages/BookingPage';
@@ -30,12 +29,14 @@ export default function App() {
             <ProtectedRoute>
               <BookingPage />
             </ProtectedRoute>
-          } />
+          }
+          />
           <Route path="/dashboard" element={
             <ProtectedRoute>
               <DashboardPage />
             </ProtectedRoute>
-          } />
+          }
+          />
 
           {/* Default redirect to login or booking */}
           <Route path="*" element={<Navigate to="/login" replace />} />

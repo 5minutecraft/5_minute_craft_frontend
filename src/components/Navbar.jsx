@@ -1,5 +1,4 @@
-import React from 'react';
-import { Activity, HelpCircle, Calendar, LayoutDashboard } from 'lucide-react';
+import { Activity, Calendar, LayoutDashboard } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -26,16 +25,16 @@ export default function Navbar() {
       </Link>
 
       <nav className="flex items-center gap-6 text-sm font-medium text-slate-600">
-        <Link 
-          to="/booking" 
+        <Link
+          to="/booking"
           className={`flex items-center gap-1.5 transition-colors ${isActive('/booking') ? 'text-[#164E43] font-semibold' : 'hover:text-[#164E43]'}`}
         >
           <Calendar className="w-4 h-4" />
           Rezervă un teren
         </Link>
-        
-        <Link 
-          to="/dashboard" 
+
+        <Link
+          to="/dashboard"
           className={`flex items-center gap-1.5 transition-colors ${isActive('/dashboard') ? 'text-[#164E43] font-semibold' : 'hover:text-[#164E43]'}`}
         >
           <LayoutDashboard className="w-4 h-4" />

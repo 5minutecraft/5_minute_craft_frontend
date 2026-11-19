@@ -1,25 +1,22 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useAuth } from '../context/AuthContext';
 import { reservationApi } from '../services/api';
-import { 
-  CheckCircle2, 
-  Clock, 
-  XCircle, 
-  AlertCircle, 
-  Search, 
-  Filter, 
-  ArrowUpRight, 
+import {
+  CheckCircle2,
+  Clock,
+  XCircle,
+  AlertCircle,
+  Search,
   Download,
   Calendar,
-  Building2,
   UserCheck,
   Pencil,
   Trash2,
   Check,
-  X
+  X,
 } from 'lucide-react';
 
 // Backend status -> the three groups this page shows.
@@ -71,7 +68,9 @@ export default function DashboardPage() {
   };
 
   const replaceRow = (updated) =>
-    setReservations((prev) => prev.map((row) => (row.raw.ReservationID === updated.ReservationID ? toRow(updated) : row)));
+    setReservations((prev) => prev.map((row) => (
+      row.raw.ReservationID === updated.ReservationID ? toRow(updated) : row
+    )));
 
   const handleApprove = (row) => run(async () =>
     replaceRow(await reservationApi.setStatus(row.raw.ReservationID, 'Approved', token)));
@@ -91,19 +90,19 @@ export default function DashboardPage() {
 
   // Metrics calculation
   const totalCount = reservations.length;
-  const confirmedCount = reservations.filter(r => r.status === 'confirmat').length;
-  const pendingCount = reservations.filter(r => r.status === 'asteptare').length;
-  const cancelledCount = reservations.filter(r => r.status === 'anulat').length;
+  const confirmedCount = reservations.filter((r) => r.status === 'confirmat').length;
+  const pendingCount = reservations.filter((r) => r.status === 'asteptare').length;
+  const cancelledCount = reservations.filter((r) => r.status === 'anulat').length;
 
   // Filtered reservations
-  const filteredReservations = reservations.filter(r => {
-    const matchesTab = 
+  const filteredReservations = reservations.filter((r) => {
+    const matchesTab =
       activeTab === 'toate' ? true :
-      activeTab === 'confirmat' ? r.status === 'confirmat' :
-      activeTab === 'asteptare' ? r.status === 'asteptare' :
-      r.status === 'anulat';
+        activeTab === 'confirmat' ? r.status === 'confirmat' :
+          activeTab === 'asteptare' ? r.status === 'asteptare' :
+            r.status === 'anulat';
 
-    const matchesSearch = 
+    const matchesSearch =
       r.user.toLowerCase().includes(searchQuery.toLowerCase()) ||
       r.facility.toLowerCase().includes(searchQuery.toLowerCase()) ||
       r.id.toLowerCase().includes(searchQuery.toLowerCase());
@@ -116,7 +115,7 @@ export default function DashboardPage() {
       <Navbar />
 
       <main className="max-w-7xl mx-auto w-full px-6 py-6 space-y-8 flex-1">
-        
+
         {/* ================= PAGE TITLE & BREADCRUMB ================= */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -127,12 +126,13 @@ export default function DashboardPage() {
             </div>
             <h1 className="text-3xl font-bold text-slate-900 mt-1">Panou de control</h1>
             <p className="text-xs text-slate-500 mt-1">
-              Monitorizează gradul de ocupare al terenurilor și gestionează solicitările de rezervare.
+              Monitorizează gradul de ocupare al terenurilor și gestionează solicitările
+              de rezervare.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <button 
+            <button
               type="button"
               className="inline-flex items-center gap-2 text-xs font-semibold px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors shadow-sm text-slate-700"
             >
@@ -154,7 +154,7 @@ export default function DashboardPage() {
 
         {/* ================= STATS CARDS (04, 02, 03, 01) ================= */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          
+
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total rezervări</span>
@@ -219,7 +219,7 @@ export default function DashboardPage() {
                 <span className="text-amber-700 sm:ml-1">Confirmă dacă studenții au legitimații active pentru a debloca intervalele de teren.</span>
               </div>
             </div>
-            <button 
+            <button
               onClick={() => setActiveTab('asteptare')}
               className="text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-lg transition-colors shrink-0"
             >
@@ -230,24 +230,24 @@ export default function DashboardPage() {
 
         {/* ================= RESERVATIONS TABLE SECTION ================= */}
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-          
+
           {/* Table Toolbar */}
           <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            
+
             {/* Filter Tabs */}
             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-fit">
               {[
                 { id: 'toate', label: 'Toate cererile' },
                 { id: 'confirmat', label: 'Confirmate' },
                 { id: 'asteptare', label: 'În așteptare' },
-                { id: 'anulat', label: 'Anulate' }
-              ].map(tab => (
+                { id: 'anulat', label: 'Anulate' },
+              ].map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${
-                    activeTab === tab.id 
-                      ? 'bg-white text-slate-900 shadow-sm' 
+                    activeTab === tab.id
+                      ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >

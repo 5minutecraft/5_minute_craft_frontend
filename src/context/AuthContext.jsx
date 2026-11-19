@@ -14,7 +14,8 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  // The token is the only thing stored; the profile is always fetched fresh, so an expired token logs out.
+  // Only the token is stored; the profile is always fetched fresh,
+  // so an expired token logs the user out.
   useEffect(() => {
     if (!token) return;
     authApi.getProfile(token)
