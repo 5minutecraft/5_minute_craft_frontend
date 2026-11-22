@@ -1,9 +1,10 @@
-import React from 'react';
-import { Activity, HelpCircle, Calendar, LayoutDashboard } from 'lucide-react';
+import { Activity, Calendar, LayoutDashboard } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
   const location = useLocation();
+  const { user, logout } = useAuth();
 
   const isActive = (path) => location.pathname === path;
 
@@ -24,28 +25,30 @@ export default function Navbar() {
       </Link>
 
       <nav className="flex items-center gap-6 text-sm font-medium text-slate-600">
-        <Link 
-          to="/booking" 
+        <Link
+          to="/booking"
           className={`flex items-center gap-1.5 transition-colors ${isActive('/booking') ? 'text-[#164E43] font-semibold' : 'hover:text-[#164E43]'}`}
         >
           <Calendar className="w-4 h-4" />
           Rezervă un teren
         </Link>
-        
-        <Link 
-          to="/dashboard" 
+
+        <Link
+          to="/dashboard"
           className={`flex items-center gap-1.5 transition-colors ${isActive('/dashboard') ? 'text-[#164E43] font-semibold' : 'hover:text-[#164E43]'}`}
         >
           <LayoutDashboard className="w-4 h-4" />
           Panou de control
         </Link>
 
-        <Link 
-          to="/login" 
-          className="text-xs px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition-colors"
+        <span className="text-xs text-slate-500">{user?.FirstName} {user?.LastName}</span>
+        <button
+          type="button"
+          onClick={logout}
+          className="text-xs px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
         >
-          Contul meu
-        </Link>
+          Ieși din cont
+        </button>
       </nav>
     </header>
   );
