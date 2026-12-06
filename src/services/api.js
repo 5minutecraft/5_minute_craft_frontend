@@ -24,7 +24,28 @@ async function request(path, { method = 'GET', body, token } = {}) {
 
 export const authApi = {
   register: (user) => request('/auth/register', { method: 'POST', body: user }),
-  login: (credentials) => request('/auth/login', { method: 'POST', body: credentials }),
+  login: async ({ username, password }) => {
+    const formBody = new URLSearchParams();
+    formBody.append('username', username);
+    formBody.append('password', password);
+
+    const response = await fetch(`${API_BASE_URL}/auth/login`, { // keep your existing endpoint URL
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formBody,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      const err = new Error(errorData.detail || 'Autentificare eșuată');
+      err.status = response.status;
+      throw err;
+    }
+
+    return response.json();
+  },
   getProfile: (token) => request('/auth/profile', { token }),
 };
 
