@@ -63,7 +63,8 @@ export function normalizeFacility(raw) {
   };
 }
 
-// SWAP POINT: Replace with GET /facilities/{id}/availability?date=YYYY-MM-DD once backend is updated.
+// SWAP POINT: Replace with GET /facilities/{id}/availability?date=YYYY-MM-DD
+// once backend is updated.
 export function generateFacilitySlots(facility, dateISO) {
   const startMin = timeToMinutes(facility.openTime);
   const endMin = timeToMinutes(facility.closeTime);

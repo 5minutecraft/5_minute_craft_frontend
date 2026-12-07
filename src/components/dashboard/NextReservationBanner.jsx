@@ -13,7 +13,8 @@ export default function NextReservationBanner({ reservation, onEdit, onNewBookin
             Pregătit pentru următorul meci sau antrenament?
           </h2>
           <p className="text-xs text-slate-500">
-            Nu ai nicio rezervare viitoare activă. Alege un teren și blochează-ți intervalul preferat.
+            Nu ai nicio rezervare viitoare activă.
+            Alege un teren și blochează-ți intervalul preferat.
           </p>
         </div>
 
