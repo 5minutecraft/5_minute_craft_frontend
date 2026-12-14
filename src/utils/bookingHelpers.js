@@ -58,8 +58,8 @@ export function normalizeFacility(raw) {
     minNoticeHours: Number(raw.MinNoticeHours ?? raw.min_notice_hours ?? 0),
     openTime: (raw.OpenTime ?? raw.open_time ?? '08:00').slice(0, 5),
     closeTime: (raw.CloseTime ?? raw.close_time ?? '22:00').slice(0, 5),
-    slotDurationMinutes: Number(raw.SlotDurationMinutes ?? raw.slot_duration_minutes ?? 90),
-    breakMinutes: Number(raw.BreakMinutes ?? raw.break_minutes ?? 30),
+    slotDurationMinutes: Number(raw.SlotDurationMinutes ?? raw.slot_duration_minutes ?? 120),
+    breakMinutes: Number(raw.BreakMinutes ?? raw.break_minutes ?? 0),
   };
 }
 

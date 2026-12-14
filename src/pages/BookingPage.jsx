@@ -29,7 +29,7 @@ export default function BookingPage() {
   const [selectedSlot, setSelectedSlot] = useState(
     editing ? `${editing.TimeSlotStart.slice(0, 5)} - ${editing.TimeSlotEnd.slice(0, 5)}` : '',
   );
-  const [participantsCount, setParticipantsCount] = useState(editing?.ParticipantsCount ?? 10);
+  const [participantsCount, setParticipantsCount] = useState(editing?.EstimatedParticipants ?? 2);
   const [bookingResult, setBookingResult] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -94,7 +94,7 @@ export default function BookingPage() {
       reservation_date: selectedDate,
       time_slot_start: start,
       time_slot_end: end,
-      participants_count: Number(participantsCount),
+      estimated_participants: Number(participantsCount),
     };
 
     try {
