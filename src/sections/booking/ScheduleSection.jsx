@@ -59,7 +59,8 @@ export default function ScheduleSection({
               și cu legitimația de student/cadru didactic validă pentru scanare la recepție.
               {facility.minNoticeHours > 0 && (
                 <span className="block mt-1 font-medium text-emerald-900">
-                  Notă: Această facilitate necesită rezervare cu cel puțin {facility.minNoticeHours} ore în avans.
+                  Notă: Această facilitate necesită rezervare cu cel puțin
+                  {' '}{facility.minNoticeHours} ore în avans.
                 </span>
               )}
             </div>

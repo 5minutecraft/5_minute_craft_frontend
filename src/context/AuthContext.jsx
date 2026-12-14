@@ -28,7 +28,7 @@ export function AuthProvider({ children }) {
   }, [token]);
 
   const login = async (email, password) => {
-    const { access_token } = await authApi.login({ username:email, password });
+    const { access_token } = await authApi.login({ username: email, password });
     const profile = await authApi.getProfile(access_token);
     localStorage.setItem('token', access_token);
     setUser(profile);

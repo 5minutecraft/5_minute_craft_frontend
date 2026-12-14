@@ -18,7 +18,8 @@ export default function DashboardHeaderSection({ user, onNewBooking }) {
           {firstName ? `Salut, ${firstName}!` : 'Rezervările mele'}
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Gestionează sesiunile tale sportive, verifică statusul aprobărilor și modifică programările.
+          Gestionează sesiunile tale sportive, verifică statusul aprobărilor
+          și modifică programările.
         </p>
       </div>
 

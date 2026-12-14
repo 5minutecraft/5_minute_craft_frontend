@@ -37,3 +37,18 @@ Frontend-ul respectă [Airbnb JavaScript Style Guide](https://github.com/airbnb/
 npm run lint          # verifică stilul
 npx eslint . --fix    # corectează automat formatarea
 ```
+
+## Teste automate end-to-end (Cypress)
+
+Testele din `cypress/e2e/` pornesc browserul și trec prin frontend, backend și baza de date.
+Corespund testelor manuale din Testiny, folderul „Autentificare” (TC-17 ... TC-20).
+
+Pornește întâi backend-ul și frontend-ul (`npm run dev`), apoi:
+
+```bash
+npm run cy:open   # interfața Cypress: alegi browserul și rulezi testul vizual (pentru demonstrație)
+npm run cy:run    # rulează toate testele în terminal, fără interfață
+```
+
+Testul TC-17 presupune backend-ul pornit fără setări de email (contul nou se activează direct),
+iar TC-18 / TC-19 folosesc contul de admin `admin@admin.ro` / `admin123` din `.env.example`.
