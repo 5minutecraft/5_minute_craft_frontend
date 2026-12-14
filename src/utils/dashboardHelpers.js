@@ -58,7 +58,7 @@ export function normalizeReservation(r) {
     startDateTime,
     status,
     isPast,
-    participantsCount: r.ParticipantsCount ?? r.participants_count ?? null,
+    participantsCount: r.EstimatedParticipants ?? null,
     finalPrice: r.FinalPrice ?? r.final_price ?? null,
     raw: r,
   };
